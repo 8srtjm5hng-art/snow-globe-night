@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>水晶球里的雪夜</title>
+<meta name="description" content="一个可以一直往里走的 3D 雪夜：水晶球、雪原、小镇、月亮，四个世界首尾相接。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="水晶球里的雪夜">
+<meta property="og:description" content="一个可以一直往里走的 3D 雪夜：水晶球、雪原、小镇、月亮，四个世界首尾相接。">
+<meta property="og:url" content="https://8srtjm5hng-art.github.io/snow-globe-night/">
+<meta property="og:image" content="https://8srtjm5hng-art.github.io/snow-globe-night/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='27' r='21' fill='%234a2f73' stroke='%23f3c3c8' stroke-width='3'/%3E%3Cpath d='M32 13 23 29h4l-6 9h22l-6-9h4z' fill='%239fd0b4'/%3E%3Cpath d='M16 46h32l5 11H11z' fill='%23e0ac66'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f8edf0;--soft:#d9c4d2;--panel:#251630;--line:#5a3a5e;--rose:#f3c3c8;--deep:#3a1030;--gold:#ffcf8f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:linear-gradient(#0b0a24,#2a1840 45%,#6b2f55 72%,#4a2a55 73%,#2e1c3d);color:var(--ink);font:16px/1.6 "Noto Serif SC","Songti SC",SimSun,serif}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:0;transition:opacity 1s}
+.up #stage{opacity:1}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;border-radius:12px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{position:fixed;left:max(3vw,16px);top:max(3vh,14px);pointer-events:none}
+h1{margin:0;font:400 clamp(24px,3vw,34px)/1.2 "Ma Shan Zheng","Kaiti SC",STKaiti,KaiTi,serif;text-shadow:0 1px 14px #1a0a2a,0 0 4px #1a0a2a}
+#dock{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:6px;padding:6px;background:#1f1229e0;border:1px solid var(--line);border-radius:20px}
+#dock button{min-width:52px;height:52px;padding:4px 8px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:13px;line-height:1.3;color:var(--soft);transition:background .2s,color .2s;white-space:nowrap}
+#dock svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#dock button:hover{background:#3a2347;color:var(--ink)}
+#dock button[aria-pressed=true],#dock button[aria-current=true]{background:var(--rose);color:var(--deep)}
+#worlds,#tools{display:flex;gap:2px}
+#worlds{padding-right:6px;border-right:1px solid var(--line)}
+#worlds svg{width:24px;height:24px}
+.veil #stage{opacity:0;transition:opacity .22s!important}
+#say{position:fixed;left:16px;right:16px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 78px);display:grid;justify-items:center;text-align:center;pointer-events:none;text-shadow:0 0 6px #1a0a2a,0 1px 12px #1a0a2a}
+#say p{grid-area:1/1;margin:0;align-self:end;transition:opacity .4s}
+#hint{font-size:15px;color:var(--ink)}
+#toast{font-size:18px;opacity:0;max-width:30em}
+#say.on #toast{opacity:1}#say.on #hint{opacity:0}
+#cam{position:fixed;right:max(16px,2vw);top:72px;width:148px;background:#1f1229e0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#cam canvas{display:block;width:100%;background:#120a1a}
+#cam p{margin:0;padding:6px 4px 6px 10px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#cam button{min-width:44px;height:44px;margin:-8px 0;font-size:13px;color:var(--rose)}
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--ink);padding:26px clamp(18px,4vw,34px) 28px;width:min(720px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
+dialog::backdrop{background:#0b0616a8}
+dialog h2{font:400 34px/1.1 "Ma Shan Zheng","Kaiti SC",STKaiti,KaiTi,serif;margin:0 0 6px}
+dialog h3{font-size:17px;margin:18px 0 4px;color:var(--gold)}
+dialog p{margin:0;color:var(--soft);font-size:15px}
+.x{position:absolute;right:12px;top:12px;width:44px;height:44px}.x svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round}
+#how-touch,#how-hand{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 24px}
+#how-touch{margin-top:12px}
+#how-touch li{padding:7px 0;border-bottom:1px solid #43294c}
+#how-hand li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #43294c}
+#how-hand svg{width:58px;height:58px;display:block}
+li b{display:block;font-weight:700}li span{color:var(--soft);font-size:15px}
+#write{width:min(440px,calc(100% - 24px))}
+#writeform{display:flex;gap:8px;margin-top:16px}
+#msg{flex:1;height:48px;padding:0 14px;border-radius:12px;border:1px solid #8a6490;background:#160c20}
+.go{height:48px;padding:0 18px;background:var(--rose);color:var(--deep);font-weight:700;white-space:nowrap}
+@media(max-width:760px){
+ #dock{flex-wrap:wrap;justify-content:center;gap:4px 6px;width:calc(100% - 24px);max-width:440px}
+ #worlds{width:100%;border:0;padding:0}#worlds button{flex:1}
+ #tools{width:100%;justify-content:space-around;border-top:1px solid var(--line);padding-top:4px}
+ #tools button{flex:1}
+ #say{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 138px)}
+ #cam{width:118px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-world="room">
+<canvas id="stage" aria-label="四个首尾相接的雪夜世界，可以拖动、点按和缩放"></canvas>
+<header><h1>水晶球里的雪夜</h1></header>
+<div id="cam" hidden><canvas id="camview" width="296" height="222"></canvas><p><span id="camtext" role="status">摄像头开启中</span><button id="camoff">关闭</button></p></div>
+<div id="say"><p id="hint"></p><p id="toast" role="status"></p></div>
+<nav id="dock" aria-label="控制条">
+  <div id="worlds">
+    <button aria-current="true"><svg viewBox="0 0 24 24"><path d="M5 21V9a7 7 0 0 1 14 0v12zM5 13h14M12 2v19"/></svg>窗边</button><button aria-current="false"><svg viewBox="0 0 24 24"><path d="M12 3 7.500 9H10l-4 5h3l-4 5h14l-4-5h3l-4-5h2.500zM12 19v2.500"/></svg>雪原</button><button aria-current="false"><svg viewBox="0 0 24 24"><path d="M8 4h8l1.500 7L15 16H9l-2.500-5zM10 16v2.500M14 16v2.500M10 18.500h4"/></svg>小镇</button><button aria-current="false"><svg viewBox="0 0 24 24"><path d="M19.500 14.500A8.500 8.500 0 1 1 10 4a7 7 0 0 0 9.500 10.500z"/></svg>月亮</button>
+  </div>
+  <div id="tools">
+    <button id="music" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg>音乐</button>
+    <button id="pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3"/></svg>写字</button>
+    <button id="hand" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 12V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V5.500a1.500 1.500 0 0 1 3 0V12V8.500a1.500 1.500 0 0 1 3 0V14c0 4-2.500 7-6.500 7-3 0-4.500-1.500-6-4L4 13.500c-.8-1.500 1-2.500 2-1.500z"/></svg>隔空</button>
+    <button id="how"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.500v.1"/></svg>玩法</button>
+    <button id="full" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>全屏</button>
+  </div>
+</nav>
+
+<dialog id="write" aria-labelledby="wt">
+  <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <h2 id="wt">写在窗上</h2>
+  <p>这句话会写在起雾的玻璃上，最多 10 个字。</p>
+  <form id="writeform"><input id="msg" maxlength="10" autocomplete="off" aria-label="想写的话"><button class="go">写上去</button></form>
+</dialog>
+
+<dialog id="help" aria-labelledby="ht">
+  <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <h2 id="ht">怎么玩</h2>
+  <p>四个世界一个套着一个，最里面又通回窗边，可以一直走下去。</p>
+  <ul id="how-touch">
+    <li><b>往里走</b><span>点发亮的球，或双指张开、滚轮向上</span></li>
+    <li><b>退回来</b><span>双指捏合，或滚轮向下</span></li>
+    <li><b>窗边</b><span>划开雾气写字；拨水晶球，雪会扬起来；点蜡烛吹灭；点底座放音乐</span></li>
+    <li><b>雪原</b><span>拖动绕树走；点彩球听钟声；快速来回晃，抖落积雪</span></li>
+    <li><b>小镇</b><span>点夜空，放一盏天灯</span></li>
+    <li><b>月亮</b><span>在夜空划一笔连成星座；点雪人</span></li>
+    <li><b>长按再松手</b><span>每个世界都会出现一颗心，样子各不相同</span></li>
+  </ul>
+  <h3>隔空手势</h3>
+  <p id="camnote">点“隔空”打开摄像头。画面只在你的设备上识别，不会上传，也不会保存。</p>
+  <ul id="how-hand">
+    <li><i data-hand="fist"></i><div><b>握拳</b><span>往里走一层</span></div></li>
+    <li><i data-hand="vee"></i><div><b>剪刀手</b><span>退回上一层</span></div></li>
+    <li><i data-hand="point"></i><div><b>伸出食指</b><span>写字、敲彩球、放天灯、画星座</span></div></li>
+    <li><i data-hand="heart"></i><div><b>比心</b><span>让那颗心出现</span></div></li>
+    <li><i data-hand="open"></i><div><b>张开手左右移</b><span>转动；用力来回挥会扬起雪</span></div></li>
+  </ul>
+</dialog>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/worlds.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/hands.js"></script>
+<script src="js/main.js"></script>
+<script>
+if (!document.body.classList.contains('up')) document.getElementById('hint').textContent = '这个浏览器没有开启 3D 绘图（WebGL），换一个浏览器就能看到这个雪夜。';
+</script>
+</body>
+</html>
