@@ -29,12 +29,13 @@ const MID = [V(0, 1.42, 1.2), V(0, 3, 2.7), V(0, 5, -3), V(0, 3.4, 1.5)];
 const at = (x, y, out) => facing(x, y, MID[cur], out);
 const gate = (x, y, pad = 0) => { const d = X.levels?.[0].d; if (!d) return false; if (cur === 1 && fwd.x * W().portal.c.x + fwd.z * W().portal.c.z > -.6) return false; const k = X.W / innerWidth, R0 = d.R / k; return Math.hypot(x - d.x / k, y - (innerHeight - d.y / k)) < Math.max(R0, 24) + pad; };
 const hitObj = (x, y, o) => aim(x, y).intersectObject(o, true)[0];
+X.hit3 = hitObj; X.scr = toScreen; X.visit = visit;
 
 // ---------- 效果 ----------
 const sparkle = (p, n, sp, c = GOLD, size = .13) => { for (let i = 0; i < n; i++) { const a = R() * 6.283, b = Math.acos(2 * R() - 1), s = sp * (.35 + R()); X.emit(p.x, p.y, p.z, Math.sin(b) * Math.cos(a) * s, Math.cos(b) * s + sp * .3, Math.sin(b) * Math.sin(a) * s, c, size * (.6 + R() * .7), .8 + R() * .9, sp, 2.2); } };
 const HEART = a => { const s = Math.sin(a); return [16 * s * s * s / 16, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2) / 16]; };
 const burst = (p, pw) => { X.flash.value = Math.max(X.flash.value, .08 * pw); X.sound.jingle(); const N = X.small ? 150 : 230; for (let k = 0; k < 2; k++) for (let i = 0; i < N; i++) { const [hx, hy] = HEART(i / N * 6.283), m = (k ? 3.1 : 5.0) * pw * (1 + (R() - .5) * .07); X.emit(p.x, p.y, p.z, (right.x * hx + upv.x * hy) * m, upv.y * hy * m + .35, (right.z * hx + upv.z * hy) * m, k ? GOLD : R() < .25 ? PEARL : ROSE, .15 * (.7 + R() * .6), 1.7 + R() * 1.3, .40, 2.1); } };
-const meteors = [], meteor = n => { for (let i = 0; i < n; i++) meteors.push({ w: i * .25 + R() * .1, x: 2 + R() * 11, y: 8 + R() * 4, l: 1, s: 15 + R() * 7 }); };
+const meteors = [], meteor = X.meteor = n => { for (let i = 0; i < n; i++) meteors.push({ w: i * .25 + R() * .1, x: 2 + R() * 11, y: 8 + R() * 4, l: 1, s: 15 + R() * 7 }); };
 const meteorTick = dt => { for (let i = meteors.length - 1; i >= 0; i--) { const m = meteors[i]; if ((m.w -= dt) > 0) continue; const n = Math.max(4, Math.ceil(m.s * dt / .07)); for (let k = 0; k < n; k++) { const d = m.s * dt / n; m.x -= d * .88; m.y -= d * .40; X.emit(m.x, m.y, -12, 0, 0, 0, [1.5, 1.1, 1.3], .42, .30 + R() * .35, 0, 1); } if ((m.l -= dt * .85) < 0) meteors.splice(i, 1); } };
 
 // ---------- 每个世界自己的动作 ----------
@@ -54,6 +55,7 @@ const heart = (x, y, pw = 1) => {
 const candle = () => { w0.lit = w0.lit > .5 ? 0 : 1; if (w0.lit) for (const m of w0.flames) sparkle(m.position, 8, .3, GOLD, .05); X.sound.soft(w0.lit ? 5 : 1); };
 const tap = (x, y) => {
   if (gate(x, y)) return inward();
+  if (X.nina?.tap(cur, x, y)) return;
   if (cur === 0) { if (hitObj(x, y, w0.key)) return music(); if (w0.flames.some(m => { const [a, b] = toScreen(m.position); return Math.hypot(a - x, b - y) < 46; })) return candle(); if (hitObj(x, y, w0.base)) return music(); if (hitObj(x, y, w0.gift)) { sparkle(w0.gift.position.clone().setY(.5), 40, .8, ROSE, .06); X.sound.jingle(); return; } const h = hitObj(x, y, w0.pane); if (h) { w0.wipe(h.point, true); w0.lift(); } return; }
   if (cur === 1) { const o = pickOrn(x, y, 12); if (o) return ring(o); const p = at(x, y); if (Math.abs(p.dot(right)) < 2.5 && p.y < 6.7) { w1.pulse(p.y); sparkle(p, 10, .8); X.sound.bell(Math.floor(clamp(p.y / 6.6, 0, .99) * 9)); } else { sparkle(p, 14, .9, PEARL, .10); X.sound.soft(6); } return; }
   if (cur === 2) return lantern(x, y);
@@ -74,7 +76,7 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('pointermove', e => {
   px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; const p = pts.get(e.pointerId);
-  if (!p) { if (e.pointerType === 'mouse' && !trip) { const x = e.clientX, y = e.clientY, o = cur === 1 ? pickOrn(x, y, 3) : null; stage.style.cursor = gate(x, y) ? 'zoom-in' : o ? 'pointer' : (cur === 0 && pick(x, y) === 'pane') || cur === 3 && pick(x, y) === 'star' ? 'crosshair' : cur === 2 ? 'pointer' : 'grab'; if (o && !o.hov) { o.v += clamp(e.movementX * .5, -5, 5); o.f = Math.max(o.f, .16); o.hov = 1; setTimeout(() => o.hov = 0, 400); } } return; }
+  if (!p) { if (e.pointerType === 'mouse' && !trip) { const x = e.clientX, y = e.clientY, o = cur === 1 ? pickOrn(x, y, 3) : null; stage.style.cursor = gate(x, y) ? 'zoom-in' : o || X.nina?.hover(cur, x, y) ? 'pointer' : (cur === 0 && pick(x, y) === 'pane') || cur === 3 && pick(x, y) === 'star' ? 'crosshair' : cur === 2 ? 'pointer' : 'grab'; if (o && !o.hov) { o.v += clamp(e.movementX * .5, -5, 5); o.f = Math.max(o.f, .16); o.hov = 1; setTimeout(() => o.hov = 0, 400); } } return; }
   const dx = e.clientX - p.x, dy = e.clientY - p.y, x0 = p.x, y0 = p.y; p.x = e.clientX; p.y = e.clientY; idle = 0;
   if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch && !trip) push(Math.log(d / pinch) / W().ratio * .85); pinch = d; return; }
   moved += Math.abs(dx) + Math.abs(dy); if (moved > 10 && !hold) clearTimeout(timer); if (hold) { hold.x = p.x; hold.y = p.y; return; } if (moved < 7 || !grab) return;
@@ -107,11 +109,11 @@ const wandTick = dt => {
 
 // ---------- 提示 ----------
 const touch = matchMedia('(pointer: coarse)').matches;
-const HINT = { room: [['wipe', '玻璃上有雾，用手指划开，写字画画都行'], ['globe', '拨一拨水晶球，球里的雪会扬起来'], ['in', '点一下水晶球，走进去']], lake: [['bell', '点彩球听钟声，左右拖着绕树走一圈'], ['shake1', '快速来回晃，抖落满树的雪'], ['in2', '树上最大的那颗彩球里有灯火，点它进去']], town: [['lantern', '点一下夜空，放一盏天灯'], ['hold', '长按再松手，天灯会排成一颗心'], ['in3', '月亮上好像有人，点它飞过去']], moon: [['star', '在夜空里划一笔，连成你们的星座'], ['hop', '点一点两个雪人'], ['in4', '远处那颗小星球，点它回家']] };
+const HINT = { room: [['wipe', '玻璃上有雾，用手指划开，写字画画都行'], ['globe', '拨一拨水晶球，球里的雪会扬起来'], ['in', '点一下水晶球，走进去']], lake: [['gift', '树下有六份给 Nina 的礼物，点一份拆开'], ['bell', '点彩球听钟声，左右拖着绕树走一圈'], ['shake1', '快速来回晃，抖落满树的雪'], ['in2', '树上最大的那颗彩球里有灯火，点它进去']], town: [['lantern', '点一下夜空，放一盏天灯'], ['scope', '街尾有座小天文台，点它看看望远镜对着哪里'], ['hold', '长按再松手，天灯会排成一颗心'], ['in3', '月亮上好像有人，点它飞过去']], moon: [['planet', '夜空里五颗祝福星球绕着一颗星转，点一颗读它的祝福'], ['star', '在夜空里划一笔，连成你们的星座'], ['hop', '点一点两个雪人'], ['in4', '远处那颗小星球，点它回家']] };
 const AIR = { room: '伸出食指在雾上写字，握拳走进水晶球', lake: '食指碰响彩球，挥手绕树转，握拳往里走', town: '食指一点放一盏天灯，握拳飞向月亮', moon: '食指划出星座，握拳飞回家，剪刀手往回退' };
 let doneSet = new Set((store.get('done') || '').split(',').filter(Boolean)), hintT, toastT; const IN = ['in', 'in2', 'in3', 'in4'];
 const tellHint = () => { clearTimeout(hintT); const id = W().id, h = HINT[id].find(h => !doneSet.has(h[0])), on = $('hand').getAttribute('aria-pressed') === 'true'; $('hint').textContent = on ? AIR[id] : h ? h[1] : ''; document.querySelectorAll('#worlds button').forEach((b, i) => b.setAttribute('aria-current', i === cur)); };
-const did = k => { if (k === 'in') k = IN[cur]; if (doneSet.has(k)) return; doneSet.add(k); store.set('done', [...doneSet].join()); clearTimeout(hintT); hintT = setTimeout(tellHint, 1500); };
+const did = X.did = k => { if (k === 'in') k = IN[cur]; if (doneSet.has(k)) return; doneSet.add(k); store.set('done', [...doneSet].join()); clearTimeout(hintT); hintT = setTimeout(tellHint, 1500); };
 X.toast = s => { $('toast').textContent = s; $('say').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('say').classList.remove('on'), 2600 + s.length * 110); };
 
 // ---------- 控制条 ----------
